@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw";
+import { enhancementHandlers } from "@/extensions/codex-enhancement/__tests__/mocks";
 import type { AppId } from "@/lib/api/types";
 import { APP_IDS } from "@/config/appSpecs";
 import {
@@ -50,6 +51,7 @@ const withJson = async <T>(request: Request): Promise<T> => {
 const success = <T>(payload: T) => HttpResponse.json(payload as any);
 
 export const handlers = [
+  ...enhancementHandlers,
   http.post("http://tauri.local/get_qoder_auth_status", () =>
     HttpResponse.json({ installed: true, loggedIn: false }),
   ),

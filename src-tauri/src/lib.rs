@@ -4,6 +4,7 @@ mod agy_smoke_tests;
 mod app_config;
 mod app_store;
 mod app_update;
+mod codex_enhancement;
 mod auto_launch;
 mod claude_desktop_config;
 mod claude_mcp;
@@ -489,6 +490,8 @@ fn handle_second_instance(app: &tauri::AppHandle, args: Vec<String>) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(windows)]
+    codex_enhancement::bootstrap::isolate_profile();
     #[cfg(target_os = "windows")]
     windows_launch_guard::maybe_relaunch_without_redirection_guard();
 
@@ -851,6 +854,10 @@ pub fn run() {
                 }
             }
 
+            #[cfg(windows)]
+            if !has_db && !has_json {
+                codex_enhancement::bootstrap::init_proxy(&db)?;
+            }
             let app_state = AppState::new(db);
 
             // 设置 AppHandle 用于代理故障转移时的 UI 更新
@@ -1165,6 +1172,7 @@ pub fn run() {
                 app.handle().clone(),
             );
             // 将同一个实例注入到全局状态，避免重复创建导致的不一致
+            codex_enhancement::bridge::init(app.handle().clone(), app_state.db.clone());
             app.manage(app_state);
             app.manage(services::desktop_app::DesktopApps::default());
             app.manage(services::kimi_oauth::KimiOAuthManager::default());
@@ -1504,6 +1512,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            codex_enhancement::commands::enhancement,
             commands::get_providers,
             commands::get_unreadable_providers,
             commands::get_current_provider,
@@ -2031,6 +2040,7 @@ pub fn run() {
         // Destroyed」，或者留下没有窗口和托盘的进程（#6150）。所以清理完自己退出。
         // 各插件的 Exit 钩子（保存窗口状态等）在本回调之前已经跑完。
         if matches!(event, RunEvent::Exit) {
+            codex_enhancement::bridge::shutdown();
             if !RESTART_REQUESTED.load(Ordering::SeqCst) {
                 cleanup_before_system_exit(app_handle);
                 if cfg!(target_os = "windows") {

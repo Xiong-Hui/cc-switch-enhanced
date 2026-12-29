@@ -2458,6 +2458,11 @@ impl RequestForwarder {
                 privacy_dirty |= apply_local_proxy_body_overrides(&mut filtered_body, overrides);
             }
         }
+        // 以实际转发供应商为准，仅处理完整 Responses。
+        if matches!(app_type, AppType::Codex) && super::providers::is_codex_responses_endpoint(endpoint) && !codex_official_auth_passthrough {
+            let native = !is_copilot && !codex_responses_to_chat && !codex_responses_to_anthropic && !codex_responses_to_gemini_native;
+            crate::codex_enhancement::bridge::prepare(extensions, headers, &provider.id, &mut filtered_body, native, endpoint).await?;
+        }
         // 请求体到这里定稿；之后只读不改（日志哈希、序列化）
         let mut filtered_body = prepare_upstream_request_body(filtered_body);
         if privacy_dirty {

@@ -216,6 +216,7 @@ impl ProxyServer {
                                     // Insert our own header case map alongside hyper's internal one
                                     parts.extensions.insert(cases);
                                     parts.extensions.insert(conn_addrs);
+                                    crate::codex_enhancement::bridge::mark_peer(&mut parts.extensions, remote_addr);
 
                                     let body = axum::body::Body::new(body);
                                     let axum_req = http::Request::from_parts(parts, body);
@@ -322,7 +323,11 @@ impl ProxyServer {
 
     fn build_router(&self) -> Router {
         Router::new()
-            // 健康检查
+            // 增强路由额外校验来源与授权。
+            .merge(crate::codex_enhancement::bridge::routes(
+                post(handlers::handle_responses).get(handlers::handle_responses_websocket),
+                post(handlers::handle_responses_compact),
+            ))
             .route("/health", get(handlers::health_check))
             .route("/status", get(handlers::get_status))
             // Claude API (支持带前缀和不带前缀两种格式)
@@ -447,6 +452,8 @@ impl ProxyServer {
             // openai 走 `/v1/...`，供应商和 Gemini CLI 各管各的。
             .route("/agy/v1beta/*path", any(handlers::handle_agy))
             .route("/agy/v1/*path", any(handlers::handle_agy))
+            // 增强模块统一管理请求租约，业务处理器无需感知生命周期。
+            .layer(middleware::from_fn(crate::codex_enhancement::bridge::intercept))
             // 提高默认请求体大小限制（避免 413 Payload Too Large）
             .layer(DefaultBodyLimit::max(handlers::MAX_REQUEST_BODY_BYTES))
             // 拒绝网页发来的请求（最外层，读请求体之前）：见 browser_guard

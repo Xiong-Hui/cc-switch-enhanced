@@ -1319,7 +1319,12 @@ async fn handle_responses_for_app(
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
 
-    let forwarded = match resolve_stack_target(&state, &app_type, &mut body) {
+    // 只有通过认证的 Worker 能获得固定路由。
+    let target = match crate::codex_enhancement::bridge::pinned(&extensions, &body)? {
+        Some(target) => Ok(Some(target)),
+        None => resolve_stack_target(&state, &app_type, &mut body),
+    };
+    let forwarded = match target {
         // 上一轮的聚合模型解不出来（成员被移除、删除，或已经退出聚合）：这次压缩哪儿也
         // 发不出去，同样改发给新模型；不是这种请求、或改投不成，照旧报「模型不存在」。
         // 读不出路由状态（500）不算：那时也不知道该改发给谁。
@@ -1598,7 +1603,10 @@ async fn reroute_preturn_switch_compaction(
     let mut body: Value = serde_json::from_slice(&replay.bytes).ok()?;
     body["model"] = Value::String(selected.clone());
     // 新模型是聚合成员就解到那一家，普通模型名走默认那家；解不出来（成员已移除）就不改投。
-    let stack = resolve_stack_target(state, &app_type, &mut body).ok()?;
+    let stack = match crate::codex_enhancement::bridge::pinned(&replay.extensions, &body).ok()? {
+        Some(target) => Some(target),
+        None => resolve_stack_target(state, &app_type, &mut body).ok()?,
+    };
     let mut ctx = RequestContext::new(
         state,
         &body,

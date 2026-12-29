@@ -1,3 +1,4 @@
+import type { EnhancementPolicy } from "@/extensions/codex-enhancement";
 import {
   useEffect,
   useMemo,
@@ -2464,6 +2465,16 @@ function ProviderFormFull({
     }
     payload.meta = nextMeta;
 
+    // 功能草稿与供应商使用同一保存入口，校验失败时不提交主配置。
+    if (appId === "codex" && category !== "official") {
+      try {
+        payload.enhancementPolicy =
+          codexActions.current?.readEnhancementPolicy();
+      } catch (error) {
+        toast.error(String(error));
+        return;
+      }
+    }
     await onSubmit(payload);
   };
 
@@ -3480,6 +3491,7 @@ function ProviderFormFull({
 }
 
 export type ProviderFormValues = ProviderFormData & {
+  enhancementPolicy?: EnhancementPolicy;
   presetId?: string;
   presetCategory?: ProviderCategory;
   isPartner?: boolean;

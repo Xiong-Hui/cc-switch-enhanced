@@ -1,0 +1,230 @@
+{
+  "description": "只维护会话折叠和原生子对话，官方文件仅保留生命周期、代理和供应商表单接入",
+  "uiModule": "src/extensions/codex-enhancement",
+  "workerSkill": {
+    "name": "cc-switch-workers",
+    "displayName": "虚拟子代理",
+    "source": "enhancement/skills/cc-switch-workers",
+    "installer": "src-tauri/src/codex_enhancement/skill.rs",
+    "registration": "src-tauri/src/codex_enhancement/mcp.rs",
+    "dependencies": ["cc_switch_workers", "codex_app"],
+    "automaticSelectionAllowed": true,
+    "tests": ["codex_enhancement::skill::tests"]
+  },
+  "integrations": [
+    {
+      "file": ".gitignore",
+      "purpose": "源码发布忽略本地产物、运行数据及敏感配置，不改变官方运行逻辑",
+      "hooks": [
+        {
+          "pattern": "增强版源码发布时排除本地程序",
+          "count": 1
+        }
+      ],
+      "tests": ["enhancement/scripts/integration.test.mjs"]
+    },
+    {
+      "file": "src-tauri/src/lib.rs",
+      "purpose": "模块注册、独立数据、初始化、命令、退出",
+      "hooks": [
+        {
+          "pattern": "mod codex_enhancement;",
+          "count": 1
+        },
+        {
+          "pattern": "codex_enhancement::bootstrap::isolate_profile",
+          "count": 1
+        },
+        {
+          "pattern": "codex_enhancement::bootstrap::init_proxy",
+          "count": 1
+        },
+        {
+          "pattern": "codex_enhancement::bridge::init",
+          "count": 1
+        },
+        {
+          "pattern": "codex_enhancement::bridge::shutdown",
+          "count": 1
+        },
+        {
+          "pattern": "codex_enhancement::commands::enhancement",
+          "count": 1
+        }
+      ],
+      "tests": ["src-tauri/src/codex_enhancement/tests.rs"]
+    },
+    {
+      "file": "src-tauri/src/proxy/server.rs",
+      "purpose": "注册独立路由、中间件及真实连接来源",
+      "hooks": [
+        {
+          "pattern": "codex_enhancement::bridge::routes",
+          "count": 1
+        },
+        {
+          "pattern": "codex_enhancement::bridge::intercept",
+          "count": 1
+        },
+        {
+          "pattern": "codex_enhancement::bridge::mark_peer",
+          "count": 1
+        }
+      ],
+      "tests": ["src-tauri/src/codex_enhancement/tests.rs"]
+    },
+    {
+      "file": "src-tauri/src/proxy/handlers.rs",
+      "purpose": "在官方路由选择前查询已认证子对话绑定",
+      "hooks": [
+        {
+          "pattern": "codex_enhancement::bridge::pinned",
+          "count": 2
+        }
+      ],
+      "tests": ["src-tauri/src/codex_enhancement/tests.rs"]
+    },
+    {
+      "file": "src-tauri/src/proxy/forwarder.rs",
+      "purpose": "按最终供应商和协议执行并发控制与安全折叠",
+      "hooks": [
+        {
+          "pattern": "codex_enhancement::bridge::prepare",
+          "count": 1
+        }
+      ],
+      "tests": [
+        "src-tauri/src/codex_enhancement/tests.rs",
+        "src-tauri/src/codex_enhancement/folding/tests.rs"
+      ]
+    },
+    {
+      "file": "src-tauri/src/app_update.rs",
+      "purpose": "阻止自动覆盖增强版，保留官方版本检查",
+      "hooks": [
+        {
+          "pattern": "codex_enhancement::bridge::allows_self_update",
+          "count": 1
+        }
+      ],
+      "tests": ["src-tauri/src/codex_enhancement/bridge/lifecycle.rs"]
+    },
+    {
+      "file": "src-tauri/src/commands/settings.rs",
+      "purpose": "手动更新复用增强版升级保护",
+      "hooks": [
+        {
+          "pattern": "codex_enhancement::bridge::ensure_manual_update",
+          "count": 1
+        }
+      ],
+      "tests": ["src-tauri/src/codex_enhancement/bridge/lifecycle.rs"]
+    },
+    {
+      "file": "src-tauri/tauri.windows.conf.json",
+      "purpose": "增强版应用标识和窗口名称隔离",
+      "hooks": [
+        {
+          "pattern": "com.ccswitch.enhanced",
+          "count": 1
+        }
+      ],
+      "tests": []
+    },
+    {
+      "file": "src/components/providers/forms/CodexFormFields.tsx",
+      "purpose": "两种表单挂载功能草稿，业务组件从统一入口导入",
+      "hooks": [
+        {
+          "pattern": "@/extensions/codex-enhancement\"",
+          "count": 1
+        },
+        {
+          "pattern": "<ProviderPanel",
+          "count": 2
+        }
+      ],
+      "tests": [
+        "src/extensions/codex-enhancement/__tests__/provider.test.tsx",
+        "tests/components/CodexFormFields.test.tsx"
+      ]
+    },
+    {
+      "file": "src/components/providers/forms/ProviderForm.tsx",
+      "purpose": "主表单提交前读取功能草稿并校验",
+      "hooks": [
+        {
+          "pattern": "@/extensions/codex-enhancement\"",
+          "count": 1
+        },
+        {
+          "pattern": "readEnhancementPolicy",
+          "count": 1
+        }
+      ],
+      "tests": [
+        "src/extensions/codex-enhancement/__tests__/provider.test.tsx",
+        "tests/components/ProviderForm.stackModels.test.tsx"
+      ]
+    },
+    {
+      "file": "src/components/providers/EditProviderDialog.tsx",
+      "purpose": "复用供应商保存操作并持久化独立功能策略",
+      "hooks": [
+        {
+          "pattern": "@/extensions/codex-enhancement\"",
+          "count": 1
+        },
+        {
+          "pattern": "await saveProviderFeatures",
+          "count": 1
+        }
+      ],
+      "tests": [
+        "src/extensions/codex-enhancement/__tests__/provider.test.tsx",
+        "tests/components/EditProviderDialog.test.tsx"
+      ]
+    },
+    {
+      "file": "tests/msw/handlers.ts",
+      "purpose": "官方表单测试注册独立增强模拟接口",
+      "hooks": [
+        {
+          "pattern": "enhancementHandlers,",
+          "count": 1
+        }
+      ],
+      "tests": ["src/extensions/codex-enhancement/__tests__/mocks.ts"]
+    }
+  ],
+  "nativeConversations": {
+    "status": "validated_on_local_desktop_sol",
+    "document": "enhancement/NATIVE-CONVERSATIONS.md",
+    "engine": "codex_native",
+    "fallback": null,
+    "directoryAuthorization": false,
+    "visibility": "Codex 侧栏置顶区，通过宿主 set_thread_pinned 完成",
+    "permissions": "使用 Codex 内置工作区或只读权限，按需向用户申请审批，继续对话不覆盖用户后续设置",
+    "testedModel": "gpt-6.1-sol",
+    "directoryResolution": "本次调用的 cwd 或元数据目录，省略时按 threadId 精确读取本机 Codex 状态库，不保存机器路径",
+    "taskUi": "仅在 Codex 中展示，CC Switch 无重复任务页"
+  },
+  "schemaVersion": 2,
+  "baseRevision": "ce808d425fad3a4bc1fecab286e06749cb2ff9c8",
+  "ownedDirectories": [
+    "src-tauri/src/codex_enhancement",
+    "src/extensions/codex-enhancement",
+    "enhancement"
+  ],
+  "cacheStability": {
+    "document": "enhancement/CACHE.md",
+    "stateVersion": "cache-prefix-v2",
+    "preserveLegacyBoundaries": true,
+    "clientCacheControls": "preserve",
+    "tests": [
+      "codex_enhancement::folding::tests",
+      "codex_enhancement::bridge::proxy::cache_tests",
+      "codex_enhancement::tests::native_end_to_end"
+    ]
+  }
+}

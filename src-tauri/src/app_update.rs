@@ -75,7 +75,8 @@ fn platform_supports_self_install() -> bool {
 }
 
 pub fn auto_install_supported() -> bool {
-    !is_portable() && platform_supports_self_install()
+    // 保留官方检查，禁止自更新覆盖本地增强模块。
+    crate::codex_enhancement::bridge::allows_self_update() && !is_portable() && platform_supports_self_install()
 }
 
 fn enabled() -> bool {

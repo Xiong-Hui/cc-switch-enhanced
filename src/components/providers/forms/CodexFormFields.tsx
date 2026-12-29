@@ -1,4 +1,8 @@
 import {
+  ProviderPanel,
+  type PolicyEditorActions,
+} from "@/extensions/codex-enhancement";
+import {
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -274,6 +278,8 @@ interface CodexFormFieldsProps {
 export interface CodexFormFieldsActions {
   /** 展开「高级选项」，好聚焦里面出错的字段 */
   expandAdvanced: () => void;
+  /** 随供应商主表单读取功能草稿，校验失败时阻止保存。 */
+  readEnhancementPolicy: PolicyEditorActions["readPolicy"];
 }
 
 type CodexCatalogRow = CodexCatalogModel & { rowId: string };
@@ -619,9 +625,11 @@ export function CodexFormFields({
       hasRequestOverrides,
   );
 
+  const enhancementEditor = useRef<PolicyEditorActions>(null);
   useImperativeHandle(
     actionsRef,
     () => ({
+      readEnhancementPolicy: () => enhancementEditor.current?.readPolicy(),
       expandAdvanced: () => {
         setAdvancedExpanded(true);
         setStackAdvancedExpanded(true);
@@ -2226,6 +2234,11 @@ export function CodexFormFields({
         )}
         {defaultModelField}
 
+        {/* 增强配置独立展示，与高级选项同级，方便直接配置 Worker 和会话折叠。 */}
+        {!isGrokBuild && (
+          <ProviderPanel id={providerId} actionsRef={enhancementEditor} />
+        )}
+
         {hasStackAdvancedContent && (
           <Collapsible
             open={stackAdvancedExpanded}
@@ -2506,6 +2519,11 @@ export function CodexFormFields({
             </p>
           )}
         </div>
+      )}
+
+      {/* 增强配置独立于高级选项，沿用第三方供应商的显示范围。 */}
+      {category !== "official" && !isGrokBuild && (
+        <ProviderPanel id={providerId} actionsRef={enhancementEditor} />
       )}
 
       {/* 高级选项 —— 上游格式/思考能力/自定义 UA；预设供应商通常无需展开 */}

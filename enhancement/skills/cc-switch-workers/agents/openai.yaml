@@ -1,0 +1,13 @@
+interface:
+  display_name: "虚拟子代理"
+  short_description: "通过 CC Switch 并行处理当前项目，在 Codex 子对话中查看和回复"
+  default_prompt: "使用 $cc-switch-workers 按我的要求创建原生子对话并处理当前项目。"
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "cc_switch_workers"
+      description: "CC Switch 原生子对话创建入口"
+    - type: "mcp"
+      value: "codex_app"
+      description: "Codex 原生对话置顶、发送、等待和结果读取"

@@ -1,3 +1,4 @@
+import { saveProviderFeatures } from "@/extensions/codex-enhancement";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
@@ -353,13 +354,18 @@ export function EditProviderDialog({
       const editorBase =
         editorView?.settings ?? (appId === "stepcode" ? liveSettings : null);
       const submit = async (onConflict: EditorConflictPolicy) => {
-        await onSubmit({
-          provider: updatedProvider,
-          originalId: provider.id,
-          ...(editorBase
-            ? { editorSave: { base: editorBase, onConflict } }
-            : {}),
-        });
+        await saveProviderFeatures(
+          async () =>
+            onSubmit({
+              provider: updatedProvider,
+              originalId: provider.id,
+              ...(editorBase
+                ? { editorSave: { base: editorBase, onConflict } }
+                : {}),
+            }),
+          appId === "codex" ? values.enhancementPolicy : undefined,
+          nextProviderId,
+        );
         if (currentFormSessionToken.current === formSessionToken) closeDialog();
       };
       await submitWithConflictRetry(submit);
